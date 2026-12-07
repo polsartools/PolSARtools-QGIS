@@ -7,7 +7,7 @@ name=PolSAR tools
 qgisMinimumVersion=3.0
 qgisMaximumVersion=4.99.0
 description=A QGIS plugin for processing Polarimetric Synthetic Aperture Radar (PolSAR) data.
-version=0.8.1
+version=0.8.2
 author=Narayanarao Bhogapurapu
 email=bnarayanarao@nitw.ac.in
 owners=bnarayanarao
@@ -24,6 +24,12 @@ repository=https://github.com/polsartools/PolSARtools-QGIS.git
 hasProcessingProvider=no
 # Uncomment the following line and add your changelog:
 changelog= 
+	0.8.2
+	- Fix automatic install of polsartools on Windows and macOS: pip now runs with QGIS's own Python instead of the QGIS program (issue #12).
+	- Processing tools run with the same Python that polsartools is installed into.
+	- A failed run now shows its error in the plugin log and no longer opens the output folder.
+	- Progress is reported once per percent instead of once per processed block.
+
 	0.8.1
 	- Fix polsartools package issues
 

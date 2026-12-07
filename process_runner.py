@@ -17,6 +17,8 @@ import sys
 import os
 import platform
 import subprocess
+
+from .python_env import get_python_executable
 #################################################################################################
 # Process Mapping
 #################################################################################################
@@ -81,11 +83,11 @@ def run_process(self, label, script_name, extra_args=None, is_import=False):
     self.dlg.progressBar.setValue(0)
     self.log(f"Processing {label}...")
     self.process = QProcess()
+    self._stderr_lines = []
 
-    if platform.system() == "Windows":
-        self.process.setProgram("python")
-    else:
-        self.process.setProgram(sys.executable)
+    # Run the scripts with QGIS's own Python (the one polsartools is installed
+    # into). On Windows, "python" from PATH can be a different interpreter.
+    self.process.setProgram(get_python_executable())
 
     script_path = os.path.join(os.path.dirname(__file__), script_name)
     
@@ -111,7 +113,7 @@ def run_process(self, label, script_name, extra_args=None, is_import=False):
 # Handlers (stdout/stderr/progress)
 #################################################################################################
 def handle_stdout(self):
-    output = self.process.readAllStandardOutput().data().decode()
+    output = self.process.readAllStandardOutput().data().decode(errors="replace")
     for line in output.splitlines():
         cleaned_line = line.strip()
         if not cleaned_line:
@@ -191,8 +193,14 @@ def handle_stdout(self):
 #             self.log(cleaned_line)
 
 def handle_stderr(self):
-    error_output = self.process.readAllStandardError().data().decode().strip()
+    error_output = self.process.readAllStandardError().data().decode(errors="replace").strip()
+    if not error_output:
+        return
     print("QProcess Error:", error_output)
+    # Keep the latest lines so a failed run can be explained in the log
+    lines = getattr(self, '_stderr_lines', [])
+    lines.extend(error_output.splitlines())
+    self._stderr_lines = lines[-20:]
 
 def handle_finished(self, exitCode, exitStatus):
     # Ensure any active timer is cleanly stopped upon completion
@@ -201,6 +209,20 @@ def handle_finished(self, exitCode, exitStatus):
 
     self._writing_logged = False
     self._progress_line_active = False
+
+    # exitStatus is an enum in PyQt6 and an int in PyQt5; 0 = NormalExit
+    status = getattr(exitStatus, 'value', exitStatus)
+    if exitCode != 0 or status != 0:
+        # Show why it failed instead of opening an output folder with no results
+        self.log(f"Process failed (exit code {exitCode}).")
+        for line in getattr(self, '_stderr_lines', [])[-10:]:
+            self.log(line)
+        self._stderr_lines = []
+        self.log("Ready to process.")
+        print(f"Process finished with exit code: {exitCode}, status: {exitStatus}")
+        return
+
+    self._stderr_lines = []
     self.log("Ready to process.")
     # path = os.path.realpath(self.inFolder)
 
