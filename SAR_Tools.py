@@ -13,6 +13,7 @@ import importlib.util
 
 from .SAR_Tools_dialog import PST_Dialog, Nisar_Dialog, Biomass_Dialog,Uavsar_Dialog
 from .qt_compat import DialogExec, MessageIcon, MessageButton
+from .python_env import get_python_executable
 
 # Import helpers
 # from .process_runner import PROCESS_MAP, run_process, handle_stdout, handle_stderr, handle_finished, pBarupdate
@@ -151,7 +152,10 @@ class PolSAR(object):
             return  # Already installed
 
         os_type = platform.system()
-        base_cmd = [sys.executable, "-m", "pip", "install", "--user", "polsartools", "numpy<2"]
+        # sys.executable is the QGIS binary (qgis-bin.exe) on Windows and macOS,
+        # so "-m pip" would start QGIS again instead of pip (issue #12).
+        python_exe = get_python_executable()
+        base_cmd = [python_exe, "-m", "pip", "install", "--user", "polsartools", "numpy<2"]
 
         # ---------------------------------------------------------
         # LINUX HANDLING
@@ -176,7 +180,7 @@ class PolSAR(object):
                     "Please open your system terminal and run these commands:\n\n"
                     "sudo apt update\n"
                     "sudo apt install python3-pip\n\n"
-                    f"Then run:\n{sys.executable} -m pip install polsartools \"numpy<2\" --user --break-system-packages\n\n"
+                    f"Then run:\n{python_exe} -m pip install polsartools \"numpy<2\" --user --break-system-packages\n\n"
                     "After running them, please restart QGIS.")
                 return
 
@@ -190,7 +194,7 @@ class PolSAR(object):
                     QMessageBox.critical(None, "Plugin Error",
                         "Linux blocks system-wide pip installs.\n\n"
                         "To install manually, open your terminal and run:\n"
-                        f'{sys.executable} -m pip install polsartools "numpy<2" --user --break-system-packages\n\n'
+                        f'{python_exe} -m pip install polsartools "numpy<2" --user --break-system-packages\n\n'
                         f"Error details: {e}")
                     return
 
@@ -212,7 +216,7 @@ class PolSAR(object):
                     QMessageBox.critical(None, "Missing Dependency: pip",
                         "Your Python environment is missing 'pip'.\n\n"
                         "Please open your command prompt / terminal and run:\n"
-                        f"{sys.executable} -m ensurepip --default-pip\n\n"
+                        f"{python_exe} -m ensurepip --default-pip\n\n"
                         "After running it, please restart QGIS.")
                     return
 
@@ -223,7 +227,7 @@ class PolSAR(object):
                 QMessageBox.critical(None, "Plugin Error",
                     f"Failed to automatically install 'polsartools'.\n\n"
                     f'Please install manually via terminal/command prompt:\n'
-                    f'{sys.executable} -m pip install polsartools "numpy<2" --user\n\n'
+                    f'{python_exe} -m pip install polsartools "numpy<2" --user\n\n'
                     f"Error details: {e}")
                 return
 
